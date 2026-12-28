@@ -67,8 +67,10 @@ class MainActivity : Activity() {
         val w = resources.displayMetrics.widthPixels
         val h = resources.displayMetrics.heightPixels
         if (sideBySide) {
-            main.layoutParams = FrameLayout.LayoutParams(w / 2, h, Gravity.START)
-            second.layoutParams = FrameLayout.LayoutParams(w / 2, h, Gravity.END)
+            val vw = w / 2
+            val vh = vw * 9 / 16
+            main.layoutParams = FrameLayout.LayoutParams(vw, vh, Gravity.START or Gravity.CENTER_VERTICAL)
+            second.layoutParams = FrameLayout.LayoutParams(vw, vh, Gravity.END or Gravity.CENTER_VERTICAL)
         } else {
             main.layoutParams = FrameLayout.LayoutParams(-1, -1)
             second.layoutParams = FrameLayout.LayoutParams(w / 3, h / 3, Gravity.TOP or Gravity.END)
