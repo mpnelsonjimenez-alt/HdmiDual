@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var second: TvView
     private lateinit var tdt: TvView
     private lateinit var bar: LinearLayout
+    private lateinit var buttonsRow: LinearLayout
     private lateinit var status: TextView
     private var idxMain = 0
     private var idxSecond = 1
@@ -57,27 +58,29 @@ class MainActivity : Activity() {
         root.addView(tdt)
 
         status = TextView(this).apply { setTextColor(Color.WHITE); textSize = 16f; setPadding(24, 8, 24, 8) }
+        buttonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(btn("Entrada 1") { idxMain = next(idxMain); tuneAll() })
+            addView(btn("Entrada 2") { idxSecond = next(idxSecond); tuneAll() })
+            addView(btn("Canal -") { if (channelId > 1) channelId--; tuneTdt() })
+            addView(btn("Canal +") { channelId++; tuneTdt() })
+            addView(btn("Modo") { sideBySide = !sideBySide; layoutViews() })
+            addView(btn("Audio") { audioIdx = (audioIdx + 1) % 3; applyAudio(); updateStatus() })
+            addView(btn("Cambiar") { val t = idxMain; idxMain = idxSecond; idxSecond = t; tuneAll() })
+            addView(btn("Ocultar") { bar.visibility = View.GONE })
+        }
         bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xCC000000.toInt())
             addView(status)
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                addView(btn("Entrada 1") { idxMain = next(idxMain); tuneAll() })
-                addView(btn("Entrada 2") { idxSecond = next(idxSecond); tuneAll() })
-                addView(btn("Canal -") { if (channelId > 1) channelId--; tuneTdt() })
-                addView(btn("Canal +") { channelId++; tuneTdt() })
-                addView(btn("Modo") { sideBySide = !sideBySide; layoutViews() })
-                addView(btn("Audio") { audioIdx = (audioIdx + 1) % 3; applyAudio(); updateStatus() })
-                addView(btn("Cambiar") { val t = idxMain; idxMain = idxSecond; idxSecond = t; tuneAll() })
-                addView(btn("Ocultar") { bar.visibility = View.GONE })
-            })
+            addView(buttonsRow)
         }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
         layoutViews()
         if (inputs.isEmpty()) status.text = "No se encontraron entradas HDMI accesibles para apps."
         if (tunerInfo == null) tdtMsg = "TDT: no hay sintonizador"
+        showBar()
     }
 
     private fun btn(text: String, onClick: () -> Unit) =
@@ -142,12 +145,27 @@ class MainActivity : Activity() {
         updateStatus()
     }
 
+    private fun showBar() {
+        bar.visibility = View.VISIBLE
+        buttonsRow.getChildAt(0).requestFocus()
+    }
+
     override fun onStart() { super.onStart(); tuneAll() }
     override fun onStop() { super.onStop(); main.reset(); second.reset(); tdt.reset() }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_MENU) {
-            bar.visibility = if (bar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        val volumen = keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+                keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        if (volumen) return super.onKeyDown(keyCode, event)
+
+        if (bar.visibility != View.VISIBLE) {
+            if (keyCode == KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode, event)
+            showBar()
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BACK) {
+            bar.visibility = View.GONE
             return true
         }
         return super.onKeyDown(keyCode, event)
